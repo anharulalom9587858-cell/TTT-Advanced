@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anharul-Owner | Pro Edition</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --text-color: #ffffff;
+            --shadow-light: rgba(255, 255, 255, 0.05);
+            --shadow-dark: rgba(0, 0, 0, 0.5);
+            --accent-color: #e94560;
+            --header-bg: rgba(255, 255, 255, 0.03);
+            --card-bg: rgba(255, 255, 255, 0.04);
+        }
+
+        body.light-mode {
+            --bg-color: #f0f2f5;
+            --text-color: #1a1a2e;
+            --shadow-light: rgba(255, 255, 255, 0.9);
+            --shadow-dark: rgba(0, 0, 0, 0.1);
+            --header-bg: rgba(0, 0, 0, 0.05);
+            --card-bg: rgba(0, 0, 0, 0.04);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        #intro-screen {
+            position: fixed; inset: 0; width: 100vw; height: 100vh;
+            background: #070710; z-index: 6000; display: flex;
+            align-items: center; justify-content: center; overflow: hidden;
+            transition: opacity 0.45s ease;
+        }
+        #intro-screen.fade-out { opacity: 0; pointer-events: none; }
+        #intro-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        header {
+            position: fixed; top: 15px; display: flex; align-items: center; gap: 12px;
+            padding: 8px 18px; background: var(--header-bg); border-radius: 50px;
+            border: 1px solid rgba(128, 128, 128, 0.2); z-index: 50; backdrop-filter: blur(8px);
+        }
+        header h1 {
+            margin: 0; font-size: clamp(0.95rem, 3vw, 1.2rem); letter-spacing: 2px; text-transform: uppercase;
+            background: linear-gradient(to right, var(--text-color), var(--accent-color));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        header img { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--accent-color); object-fit: cover; }
+
+        .settings-btn {
+            position: fixed; top: 20px; right: 20px; background: var(--bg-color); border-radius: 50%;
+            width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; cursor: pointer; z-index: 100;
+            box-shadow: 4px 4px 8px var(--shadow-dark), -2px -2px 6px var(--shadow-light);
+        }
+
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 2000; flex-direction: column; align-items: center; justify-content: center;
+            backdrop-filter: blur(8px); padding: 15px;
+        }
+        #helpline-modal { z-index: 3000; }
+        #notification-popup { z-index: 5000; }
+
+        .modal-content {
+            background: var(--bg-color); padding: 25px; border-radius: 20px; text-align: center;
+            border: 1px solid var(--accent-color); max-width: 360px; width: 100%;
+            color: var(--text-color); max-height: 90vh; overflow-y: auto;
+        }
+        .modal-content h3 { margin: 14px 0 6px; font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); }
+
+        input {
+            width: 100%; padding: 11px 14px; margin: 7px 0; border-radius: 10px;
+            border: 1px solid rgba(128,128,128,0.3); background: var(--card-bg);
+            color: var(--text-color); font-size: 0.9rem; outline: none;
+        }
+        input[type="range"] { padding: 0; accent-color: var(--accent-color); cursor: pointer; }
+
+        button {
+            padding: 11px 16px; margin: 4px; font-size: 0.82rem; font-weight: 700;
+            cursor: pointer; color: var(--text-color); background: var(--bg-color); border: none; border-radius: 12px;
+            box-shadow: 6px 6px 12px var(--shadow-dark), -3px -3px 9px var(--shadow-light);
+            transition: all 0.2s ease; text-transform: uppercase;
+        }
+        button:hover:not(:disabled) { color: var(--accent-color); transform: scale(1.02); }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-small { padding: 6px 10px; font-size: 0.68rem; margin: 2px; }
+        .btn-accent { background: var(--accent-color) !important; color: #fff !important; box-shadow: none; }
+        .btn-support {
+            border: 1px solid #ff0000; color: #ff0000;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; margin-top: 6px;
+        }
+
+        .screen {
+            display: none; flex-direction: column; align-items: center;
+            animation: slideUp 0.35s ease-out; width: 100%; max-width: 420px;
+            padding: 14px; text-align: center;
+        }
+        .active { display: flex; }
+
+        .card {
+            background: var(--card-bg); padding: 18px; border-radius: 18px;
+            border: 1px solid rgba(233, 69, 96, 0.28); width: 100%;
+            box-shadow: 8px 8px 16px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+        }
+
+        .stats-summary {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            width: 100%; margin-top: 12px;
+        }
+        .mini-stat {
+            background: var(--card-bg); border: 1px solid rgba(128,128,128,0.2);
+            border-radius: 12px; padding: 10px 6px;
+        }
+        .mini-stat strong { display: block; font-size: 1.05rem; color: var(--accent-color); }
+        .mini-stat span { font-size: 0.68rem; opacity: 0.75; text-transform: uppercase; }
+
+        .history-card {
+            width: 100%; margin-top: 12px; padding: 12px; border-radius: 14px;
+            background: var(--card-bg); border: 1px solid rgba(128, 128, 128, 0.2); text-align: left;
+        }
+        .history-card h4 { margin: 0 0 8px; font-size: 0.75rem; text-transform: uppercase; color: var(--accent-color); }
+        .history-list { list-style: none; margin: 0; padding: 0; font-size: 0.8rem; }
+        .history-list li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(128,128,128,0.15); }
+        .history-list li:last-child { border-bottom: none; }
+        .res-win { color: #00ffcc; font-weight: 700; }
+        .res-loss { color: #ff4d4d; font-weight: 700; }
+        .res-draw { color: #ffbd03; font-weight: 700; }
+
+        .game-info { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 60px; width: 100%; }
+        .score-container {
+            display: flex; gap: 14px; padding: 12px 18px; border-radius: 20px;
+            background: var(--bg-color); box-shadow: 8px 8px 16px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+        }
+        .score-item { text-align: center; min-width: 50px; }
+        .score-label { font-size: 0.65rem; text-transform: uppercase; opacity: 0.7; }
+        .score-val { font-size: 1.2rem; font-weight: 800; color: var(--accent-color); }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, clamp(68px, 24vw, 96px));
+            gap: clamp(7px, 2.2vw, 12px);
+            padding: clamp(9px, 2.5vw, 14px);
+            background: var(--bg-color);
+            border-radius: 18px;
+            box-shadow: inset 6px 6px 12px var(--shadow-dark), inset -3px -3px 9px var(--shadow-light);
+        }
+        .cell {
+            width: clamp(68px, 24vw, 96px);
+            height: clamp(68px, 24vw, 96px);
+            background: var(--bg-color);
+            border-radius: 12px;
+            box-shadow: 4px 4px 8px var(--shadow-dark), -2px -2px 6px var(--shadow-light);
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.6rem, 7vw, 2.4rem);
+            font-weight: 900; cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .cell.hint-cell { outline: 2px dashed #00ffcc; box-shadow: 0 0 14px rgba(0, 255, 204, 0.55); }
+        .cell.win-cell {
+            background: var(--accent-color); color: #fff !important;
+            box-shadow: 0 0 18px var(--accent-color);
+            animation: winPulse 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes winPulse { from { transform: scale(1.03); } to { transform: scale(1.08); } }
+
+        .assist-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+        .sound-row { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; text-align: left; font-size: 0.82rem; }
+        .priority-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-bottom: 6px; }
+        .prio-info { background: #1d4ed8; color: #fff; }
+        .prio-warning { background: #d97706; color: #fff; }
+        .prio-event { background: #059669; color: #fff; }
+
+        .credits { margin-top: 14px; text-align: center; font-size: 0.86rem; opacity: 0.8; }
+        .owner-box { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 5px; }
+        .owner-img { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--accent-color); }
+
+        .notif-badge {
+            position: fixed; bottom: 18px; right: 18px; background: var(--accent-color); color: #fff;
+            padding: 10px 14px; border-radius: 50px; font-size: 0.8rem; font-weight: 700;
+            cursor: pointer; display: none; z-index: 120; box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        #popup {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: var(--text-color); color: var(--bg-color); padding: 28px; border-radius: 24px; z-index: 1500; text-align: center;
+        }
+        .error-msg { color: #ff4d4d; font-size: 0.8rem; min-height: 18px; }
+        .high-score-footer { margin-top: 12px; font-size: 0.85rem; font-weight: bold; color: #00ffcc; }
+        .user-badge { font-size: 0.78rem; padding: 4px 12px; border-radius: 20px; background: var(--card-bg); border: 1px solid rgba(128,128,128,0.2); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <video id="intro-video" autoplay muted playsinline preload="auto">
+            <source src="https://www.image2url.com/r2/default/videos/1798105883788-be7c53a7-e024-499b-8439-79ff05e9f13a.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <header>
+        <img src="https://i.ibb.co/C5YwGXQP/image.png" alt="Profile">
+        <h1>Tic Tac Toe</h1>
+    </header>
+    <div class="settings-btn" onclick="toggleSettings(true)">⚙️</div>
+
+    <div id="maintenance-screen" class="screen">
+        <div class="card">
+            <h2 style="color:var(--accent-color);">🛠️ Maintenance Mode</h2>
+            <p id="maintenance-msg">Under maintenance.</p>
+        </div>
+    </div>
+
+    <div id="auth-page" class="screen active">
+        <div class="card">
+            <h2 id="auth-title" style="margin-top:0;">Player Login</h2>
+            <input type="text" id="auth-username" placeholder="Username">
+            <input type="password" id="auth-password" placeholder="Password">
+            <div class="error-msg" id="auth-error"></div>
+            <button class="btn-accent" style="width:100%" id="auth-submit-btn" onclick="handlePlayerAuth()">Login</button>
+            <p style="font-size:0.8rem;margin:10px 0 0;">
+                <span id="auth-switch-text">New player?</span>
+                <a href="javascript:void(0)" onclick="toggleAuthMode()" style="color:var(--accent-color);font-weight:bold;" id="auth-switch-link">Create Account</a>
+            </p>
+        </div>
+        <div class="credits">
+            <div>YouTube : @anhar_0</div>
+            <div class="owner-box">
+                Game Owner: Anharul Alom
+                <img src="https://i.ibb.co/7JFTjBhx/image.png" class="owner-img" alt="Owner">
+            </div>
+        </div>
+    </div>
+
+    <div id="opening-page" class="screen">
+        <div class="user-badge" id="welcome-user">Player</div>
+        <h2 style="font-size:clamp(1.8rem,7vw,2.3rem);margin:10px 0;">Start 👇👇</h2>
+        <button class="btn-accent" onclick="startGame()">Let's Begin</button>
+        <div>
+            <button onclick="logoutPlayer()" class="btn-small">Logout</button>
+            <button onclick="replayIntro()" class="btn-small">▶️ Replay Intro</button>
+        </div>
+
+        <div class="stats-summary">
+            <div class="mini-stat"><strong id="stat-win-rate">0%</strong><span>Win Rate</span></div>
+            <div class="mini-stat"><strong id="stat-best-streak">0</strong><span>Best Streak</span></div>
+            <div class="mini-stat"><strong id="stat-total-games">0</strong><span>Matches</span></div>
+        </div>
+
+        <div class="history-card">
+            <h4>Recent Matches (Last 5)</h4>
+            <ul class="history-list" id="player-history-list">
+                <li style="opacity:0.6;">No matches played yet.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="mode-page" class="screen">
+        <h2>Game Mode</h2>
+        <button onclick="handleMode('PvP')" style="width:220px">Local 1vs1</button>
+        <button onclick="handleMode('PvC')" style="width:220px">You vs AI</button>
+        <button onclick="goToPage('invite-page')" class="btn-accent" style="width:220px">🎟️ Invite Code PvP</button>
+    </div>
+
+    <div id="invite-page" class="screen">
+        <div class="card">
+            <h2 style="margin-top:0;">Invite Code PvP</h2>
+            <button class="btn-accent" style="width:100%" onclick="createInviteRoom()">Create Room Code</button>
+            <div id="room-code-display" style="margin:10px 0;font-weight:800;color:#00ffcc;letter-spacing:2px;"></div>
+            <input type="text" id="join-room-input" placeholder="Enter 6-char room code">
+            <button style="width:100%" onclick="joinInviteRoom()">Join Room</button>
+            <div id="invite-status" style="font-size:0.8rem;opacity:0.85;margin-top:8px;"></div>
+            <button onclick="goToPage('mode-page')" class="btn-small" style="margin-top:10px;">Back</button>
+        </div>
+    </div>
+
+    <div id="level-page" class="screen">
+        <h2>AI Difficulty</h2>
+        <button onclick="handleLevel('Easy')" style="width:220px">Easy</button>
+        <button onclick="handleLevel('Hard')" style="width:220px">Hard</button>
+        <button onclick="handleLevel('Extra Hard')" style="width:220px">X Tra Hard</button>
+    </div>
+
+    <div id="side-page" class="screen">
+        <h2>Choose Your Side</h2>
+        <div>
+            <button onclick="handleSide(symX)" id="btn-side-x">X</button>
+            <button onclick="handleSide(symO)" id="btn-side-o">O</button>
+        </div>
+    </div>
+
+    <div id="game-page" class="screen">
+        <div class="game-info">
+            <div id="streak-display" style="color:#ffbd03;font-weight:bold;font-size:0.82rem;">No streak yet 🔥</div>
+            <div class="score-container">
+                <div class="score-item"><div class="score-label" id="lbl-x">X</div><div class="score-val" id="score-x">0</div></div>
+                <div class="score-item"><div class="score-label">Draw</div><div class="score-val" id="score-draw">0</div></div>
+                <div class="score-item"><div class="score-label" id="lbl-o">O</div><div class="score-val" id="score-o">0</div></div>
+            </div>
+            <button class="btn-small" onclick="resetScores()">Reset Current Scores</button>
+        </div>
+
+        <h3 id="status" style="margin:10px 0;color:var(--accent-color);">Turn</h3>
+
+        <div class="board" id="board">
+            <div class="cell" onclick="makeMove(0)"></div><div class="cell" onclick="makeMove(1)"></div><div class="cell" onclick="makeMove(2)"></div>
+            <div class="cell" onclick="makeMove(3)"></div><div class="cell" onclick="makeMove(4)"></div><div class="cell" onclick="makeMove(5)"></div>
+            <div class="cell" onclick="makeMove(6)"></div><div class="cell" onclick="makeMove(7)"></div><div class="cell" onclick="makeMove(8)"></div>
+        </div>
+
+        <div class="assist-row" id="pvc-assist-row" style="display:none;">
+            <button class="btn-small" id="btn-undo" onclick="undoPvCMove()">↩️ Undo (1 left)</button>
+            <button class="btn-small" id="btn-hint" onclick="showHintMove()">💡 Hint</button>
+        </div>
+
+        <div class="high-score-footer">🏆 ALL-TIME HIGH SCORE: <span id="high-score-val">0</span></div>
+        <button onclick="resetToHome()" class="btn-small" style="margin-top:12px;">Exit</button>
+    </div>
+
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-top:0">Settings</h2>
+            <button id="music-toggle-btn" onclick="toggleMusic()" style="width:100%">Music: ON</button>
+            <div class="sound-row">
+                <label><input type="checkbox" id="sfx-toggle" checked onchange="toggleSfx(this.checked)"> Sound Effects (SFX)</label>
+                <label>SFX Volume: <span id="sfx-vol-label">70%</span>
+                    <input type="range" id="sfx-volume" min="0" max="100" value="70" oninput="setSfxVolume(this.value)">
+                </label>
+            </div>
+            <button id="mode-toggle-btn" onclick="toggleDarkMode()" style="width:100%">Mode: Dark</button>
+            <button onclick="showHelpline()" style="width:100%">📞 Helpline</button>
+            <button onclick="openSupport()" class="btn-support">Support</button>
+            <h3>Theme Color</h3>
+            <div>
+                <button class="btn-small" onclick="changeTheme('#1a1a2e', '#e94560')">Blue</button>
+                <button class="btn-small" onclick="changeTheme('#064e3b', '#10b981')">Green</button>
+                <button class="btn-small" onclick="changeTheme('#2e1065', '#a855f7')">Purple</button>
+            </div>
+            <h3>Symbols</h3>
+            <div>
+                <button class="btn-small" onclick="changeSymbols('X','O')">X/O</button>
+                <button class="btn-small" onclick="changeSymbols('🔥','❄️')">🔥/❄️</button>
+                <button class="btn-small" onclick="changeSymbols('⚔️','🛡️')">⚔️/🛡️</button>
+            </div>
+            <button onclick="toggleSettings(false)" class="btn-accent" style="width:100%;margin-top:14px;">Close</button>
+        </div>
+    </div>
+
+    <div id="helpline-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-top:0">Helpline</h2>
+            <p style="font-size:0.88rem;margin-bottom:6px;">Contact support:</p>
+            <div id="helpline-number-display" style="font-weight:800;color:#00ffcc;margin-bottom:16px;">+918472089071</div>
+            <button onclick="contactAction('sms')" style="width:100%;margin-bottom:8px;background:#007bff;color:#fff;">💬 Text</button>
+            <button onclick="contactAction('tel')" style="width:100%;margin-bottom:8px;background:#28a745;color:#fff;">📞 Call</button>
+            <button onclick="closeHelpline()" class="btn-accent" style="width:100%;margin-top:6px;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="notification-popup" class="modal-overlay">
+        <div class="modal-content" style="border:2px solid #ffbd03;">
+            <span id="notif-priority" class="priority-pill prio-info">INFO</span>
+            <h2 id="notif-title" style="margin:4px 0;color:#ffbd03;">Notification</h2>
+            <p id="notif-message" style="font-size:0.92rem;line-height:1.5;word-break:break-word;"></p>
+            <div id="notif-time" style="font-size:0.7rem;opacity:0.6;margin-bottom:14px;"></div>
+            <button class="btn-accent" style="width:100%" onclick="dismissNotification()">Got It</button>
+        </div>
+    </div>
+
+    <div id="popup">
+        <h1 id="winner-text">🏆</h1>
+        <button class="btn-accent" onclick="closePopup()">Replay</button>
+    </div>
+
+    <div class="notif-badge" id="notif-badge" onclick="showLatestNotification()">🔔 Last Notice</div>
+    <audio id="bg-music" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const DEFAULT_HELPLINE = '+918472089071';
+        const DEFAULT_SUPPORT_URL = 'https://youtube.com/@anhar_0?si=UVOEvP5MwiyWXsT3';
+
+        const introScreen = document.getElementById('intro-screen');
+        const introVideo = document.getElementById('intro-video');
+        let introAudioCtx = null, introMasterGain = null, introTimer = null, introStep = 0;
+        const softNotes = [261.63, 329.63, 392.00, 493.88, 349.23, 440.00, 523.25, 392.00];
+
+        function playSoftChime(freq, duration = 1.4) {
+            if (!introAudioCtx || !introMasterGain) return;
+            const now = introAudioCtx.currentTime;
+            const osc = introAudioCtx.createOscillator(), filter = introAudioCtx.createBiquadFilter(), env = introAudioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+            filter.type = 'lowpass'; filter.frequency.setValueAtTime(900, now);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.exponentialRampToValueAtTime(0.14, now + 0.18);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(filter); filter.connect(env); env.connect(introMasterGain);
+            osc.start(now); osc.stop(now + duration + 0.05);
+        }
+
+        function startIntroTune(forceAudio = false) {
+            if (!isMusicEnabled) return;
+            stopIntroTune(true);
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            introAudioCtx = new AudioCtx();
+            introMasterGain = introAudioCtx.createGain();
+            introMasterGain.gain.setValueAtTime(0.0001, introAudioCtx.currentTime);
+            introMasterGain.gain.exponentialRampToValueAtTime(forceAudio ? 0.22 : 0.08, introAudioCtx.currentTime + 0.8);
+            introMasterGain.connect(introAudioCtx.destination);
+            if (introAudioCtx.state === 'suspended') introAudioCtx.resume().catch(() => {});
+            introStep = 0;
+            playSoftChime(softNotes[0], 1.8);
+            introTimer = setInterval(() => { introStep = (introStep + 1) % softNotes.length; playSoftChime(softNotes[introStep], 1.8); }, 650);
+        }
+
+        function stopIntroTune(immediate = false) {
+            clearInterval(introTimer); introTimer = null;
+            if (introAudioCtx && introMasterGain) {
+                const ctx = introAudioCtx, gain = introMasterGain;
+                introAudioCtx = null; introMasterGain = null;
+                gain.gain.setTargetAtTime(0.0001, ctx.currentTime, immediate ? 0.02 : 0.12);
+                setTimeout(() => ctx.close().catch(() => {}), immediate ? 120 : 400);
+            }
+        }
+
+        function finishIntro() { stopIntroTune(false); introVideo.pause(); introScreen.classList.add('fade-out'); setTimeout(() => introScreen.style.display = 'none', 450); }
+        function replayIntro() { introScreen.style.display = 'flex'; requestAnimationFrame(() => introScreen.classList.remove('fade-out')); introVideo.currentTime = 0; introVideo.muted = true; introVideo.play().catch(() => {}); startIntroTune(false); }
+        introVideo.addEventListener('ended', finishIntro); introVideo.addEventListener('error', finishIntro);
+
+        const readJSON = (k, f) => JSON.parse(localStorage.getItem(k) || 'null') ?? f;
+        const writeJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+        let config = readJSON('ttt_config', {
+            maintenance: false,
+            maintenanceMsg: 'Under maintenance.',
+            bg: '#1a1a2e',
+            accent: '#e94560',
+            symX: 'X',
+            symO: 'O',
+            helpline: DEFAULT_HELPLINE,
+            supportUrl: DEFAULT_SUPPORT_URL
+        });
+
+        let symX = config.symX, symO = config.symO, currentPlayer = symX, matchStarter = symX, playerSide = symX;
+        let gameState = Array(9).fill(''), gameActive = true, mode = '', difficulty = '';
+        let scores = { X: 0, O: 0, draw: 0 }, currentStreak = 0, streakHolder = null;
+        let undoRemaining = 1, moveHistory = [];
+        let isMusicEnabled = true, sfxEnabled = true, sfxVolume = 0.7;
+        let highScore = parseInt(localStorage.getItem('tttHighScore') || '0', 10);
+        let isRegisterMode = false;
+        let activePlayer = localStorage.getItem('ttt_active_player') || null;
+        let lastSeenNotifId = localStorage.getItem('ttt_last_seen_notif') || null;
+        let activeRoomCode = null, roomRole = null;
+
+        const roomChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ttt_invite_rooms') : null;
+        const music = document.getElementById('bg-music');
+        const clickSound = new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFRm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU92T18AZAGAgICAZAGAgICAZAGAgICAZAGAgICAZAGAgICAZAGAgICAZAGAgICA');
+        const winSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2020/2020-preview.mp3');
+
+        function playSfx(audio) {
+            if (!sfxEnabled) return;
+            audio.volume = sfxVolume;
+            audio.play().catch(() => {});
+        }
+        function toggleSfx(enabled) { sfxEnabled = enabled; }
+        function setSfxVolume(val) { sfxVolume = Number(val) / 100; document.getElementById('sfx-vol-label').innerText = `${val}%`; }
+
+        function openSupport() {
+            const url = (config && config.supportUrl) || DEFAULT_SUPPORT_URL;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        function showHelpline() {
+            toggleSettings(false);
+            const num = (config && config.helpline) || DEFAULT_HELPLINE;
+            document.getElementById('helpline-number-display').innerText = num;
+            document.getElementById('helpline-modal').style.display = 'flex';
+        }
+        function closeHelpline() { document.getElementById('helpline-modal').style.display = 'none'; }
+        function contactAction(type) {
+            const raw = (config && config.helpline) || DEFAULT_HELPLINE;
+            const phoneNumber = raw.replace(/[^+\d]/g, '') || DEFAULT_HELPLINE;
+            window.location.href = type === 'sms' ? `sms:${phoneNumber}` : `tel:${phoneNumber}`;
+            closeHelpline();
+        }
+
+        function applyConfig() {
+            config = readJSON('ttt_config', config);
+            document.documentElement.style.setProperty('--bg-color', config.bg || '#1a1a2e');
+            document.documentElement.style.setProperty('--accent-color', config.accent || '#e94560');
+            changeSymbols(config.symX || 'X', config.symO || 'O');
+            document.getElementById('high-score-val').innerText = highScore;
+            document.getElementById('maintenance-msg').innerText = config.maintenanceMsg || 'Under maintenance.';
+            if (document.getElementById('helpline-modal').style.display === 'flex') {
+                document.getElementById('helpline-number-display').innerText = config.helpline || DEFAULT_HELPLINE;
+            }
+            if (config.maintenance) goToPage('maintenance-screen');
+            else if (document.getElementById('maintenance-screen').classList.contains('active')) goToPage(activePlayer ? 'opening-page' : 'auth-page');
+        }
+
+        function renderProfileStats() {
+            const users = readJSON('ttt_users', {});
+            const u = activePlayer ? users[activePlayer] : null;
+            const listEl = document.getElementById('player-history-list');
+            if (!u) {
+                document.getElementById('stat-win-rate').innerText = '0%';
+                document.getElementById('stat-best-streak').innerText = '0';
+                document.getElementById('stat-total-games').innerText = '0';
+                listEl.innerHTML = '<li style="opacity:0.6;">No matches played yet.</li>';
+                return;
+            }
+            const games = u.games || 0, wins = u.wins || 0;
+            const winRate = games ? Math.round((wins / games) * 100) : 0;
+            document.getElementById('stat-win-rate').innerText = `${winRate}%`;
+            document.getElementById('stat-best-streak').innerText = u.bestStreak || 0;
+            document.getElementById('stat-total-games').innerText = games;
+            const history = Array.isArray(u.history) ? u.history : [];
+            listEl.innerHTML = history.length
+                ? history.map(m => `<li><span class="${m.result === 'Win' ? 'res-win' : (m.result === 'Loss' ? 'res-loss' : 'res-draw')}">${m.result}</span><span>${m.mode}</span><span style="opacity:0.6;">${m.time}</span></li>`).join('')
+                : '<li style="opacity:0.6;">No matches played yet.</li>';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyConfig();
+            const users = readJSON('ttt_users', {});
+            const loginAt = parseInt(localStorage.getItem('ttt_login_at') || '0', 10);
+            if (!config.maintenance && activePlayer && users[activePlayer] && !users[activePlayer].banned && !(users[activePlayer].forceLogoutAt > loginAt)) {
+                document.getElementById('welcome-user').innerText = `👤 ${activePlayer}`;
+                goToPage('opening-page');
+                renderProfileStats();
+            } else if (!config.maintenance) {
+                logoutPlayer();
+            }
+            checkIncomingNotification();
+            introVideo.play().catch(() => {});
+            startIntroTune(false);
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'ttt_notifications') checkIncomingNotification();
+            if (e.key === 'ttt_config') applyConfig();
+            if (e.key === 'tttHighScore') { highScore = parseInt(localStorage.getItem('tttHighScore') || '0', 10); document.getElementById('high-score-val').innerText = highScore; }
+            if (e.key === 'ttt_users' && activePlayer) {
+                const u = readJSON('ttt_users', {})[activePlayer];
+                const loginAt = parseInt(localStorage.getItem('ttt_login_at') || '0', 10);
+                if (!u || u.banned) { logoutPlayer(); alert('Your account was banned or removed.'); }
+                else if (u.forceLogoutAt && u.forceLogoutAt > loginAt) { logoutPlayer(); alert('You were logged out by the Admin.'); }
+                else renderProfileStats();
+            }
+        });
+
+        function createInviteRoom() {
+            const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+            const rooms = readJSON('ttt_rooms', {});
+            rooms[code] = { host: activePlayer || 'Host', guest: null, board: Array(9).fill(''), turn: symX, createdAt: Date.now() };
+            writeJSON('ttt_rooms', rooms);
+            activeRoomCode = code; roomRole = 'host';
+            document.getElementById('room-code-display').innerText = `ROOM: ${code}`;
+            document.getElementById('invite-status').innerText = 'Waiting for opponent to join...';
+        }
+
+        function joinInviteRoom() {
+            const code = document.getElementById('join-room-input').value.trim().toUpperCase();
+            const rooms = readJSON('ttt_rooms', {});
+            if (!rooms[code]) { document.getElementById('invite-status').innerText = 'Room not found.'; return; }
+            rooms[code].guest = activePlayer || 'Guest';
+            writeJSON('ttt_rooms', rooms);
+            activeRoomCode = code; roomRole = 'guest';
+            roomChannel?.postMessage({ type: 'join', code, guest: rooms[code].guest });
+            launchInviteGame(code, 'guest');
+        }
+
+        roomChannel?.addEventListener('message', (ev) => {
+            const data = ev.data || {};
+            if (data.code !== activeRoomCode) return;
+            if (data.type === 'join' && roomRole === 'host') launchInviteGame(data.code, 'host');
+            if (data.type === 'move' && mode === 'PvP_CODE') {
+                gameState = data.board;
+                currentPlayer = data.turn;
+                syncBoardDOM();
+                document.getElementById('status').innerText = `Turn: ${currentPlayer === playerSide ? 'YOU' : 'Opponent'}`;
+                checkResult();
+            }
+        });
+
+        function launchInviteGame(code, role) {
+            mode = 'PvP_CODE';
+            playerSide = role === 'host' ? symX : symO;
+            matchStarter = symX;
+            resetGame();
+            document.getElementById('status').innerText = `Room ${code} — Turn: ${currentPlayer === playerSide ? 'YOU' : 'Opponent'}`;
+            goToPage('game-page');
+        }
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').innerText = isRegisterMode ? 'Create Account' : 'Player Login';
+            document.getElementById('auth-submit-btn').innerText = isRegisterMode ? 'Register' : 'Login';
+            document.getElementById('auth-switch-text').innerText = isRegisterMode ? 'Already have an account?' : 'New player?';
+            document.getElementById('auth-switch-link').innerText = isRegisterMode ? 'Login' : 'Create Account';
+        }
+        function handlePlayerAuth() {
+            const u = document.getElementById('auth-username').value.trim(), p = document.getElementById('auth-password').value.trim();
+            const err = document.getElementById('auth-error');
+            if (!u || !p) { err.innerText = 'Enter username and password.'; return; }
+            const users = readJSON('ttt_users', {});
+            if (isRegisterMode) {
+                if (users[u]) { err.innerText = 'Username already exists!'; return; }
+                users[u] = { password: p, games: 0, wins: 0, draws: 0, bestStreak: 0, banned: false, joined: new Date().toLocaleDateString(), history: [] };
+                writeJSON('ttt_users', users);
+            } else {
+                if (!users[u] || users[u].password !== p) { err.innerText = 'Invalid credentials!'; return; }
+                if (users[u].banned) { err.innerText = 'Account banned.'; return; }
+            }
+            activePlayer = u;
+            localStorage.setItem('ttt_active_player', u);
+            localStorage.setItem('ttt_login_at', String(Date.now()));
+            document.getElementById('welcome-user').innerText = `👤 ${u}`;
+            err.innerText = '';
+            goToPage('opening-page');
+            renderProfileStats();
+            checkIncomingNotification();
+        }
+        function logoutPlayer() { activePlayer = null; localStorage.removeItem('ttt_active_player'); localStorage.removeItem('ttt_login_at'); goToPage('auth-page'); }
+
+        function getUserNotifications() {
+            const now = Date.now();
+            return readJSON('ttt_notifications', []).filter(n => {
+                if (n.expiresAt && now > n.expiresAt) return false;
+                return !n.target || n.target === 'ALL' || (activePlayer && n.target === activePlayer);
+            });
+        }
+        function checkIncomingNotification() {
+            const list = getUserNotifications();
+            if (!list.length) { document.getElementById('notif-badge').style.display = 'none'; return; }
+            document.getElementById('notif-badge').style.display = 'block';
+            if (String(list[0].id) !== String(lastSeenNotifId)) showNotificationPopup(list[0]);
+        }
+        function showLatestNotification() { const list = getUserNotifications(); if (list.length) showNotificationPopup(list[0]); }
+        function showNotificationPopup(n) {
+            const prio = (n.priority || 'info').toLowerCase();
+            const pill = document.getElementById('notif-priority');
+            pill.className = `priority-pill prio-${prio}`;
+            pill.innerText = prio.toUpperCase();
+            document.getElementById('notif-title').innerText = n.title || 'Notification';
+            document.getElementById('notif-message').innerText = n.message;
+            document.getElementById('notif-time').innerText = n.time;
+            document.getElementById('notification-popup').style.display = 'flex';
+            lastSeenNotifId = n.id; localStorage.setItem('ttt_last_seen_notif', n.id);
+        }
+        function dismissNotification() { document.getElementById('notification-popup').style.display = 'none'; }
+
+        function toggleSettings(s) { document.getElementById('settings-modal').style.display = s ? 'flex' : 'none'; }
+        function toggleMusic() { isMusicEnabled = !isMusicEnabled; if (!isMusicEnabled) { music.pause(); stopIntroTune(true); } else music.play().catch(()=>{}); document.getElementById('music-toggle-btn').innerText = `Music: ${isMusicEnabled ? 'ON' : 'OFF'}`; }
+        function toggleDarkMode() { document.body.classList.toggle('light-mode'); document.getElementById('mode-toggle-btn').innerText = `Mode: ${document.body.classList.contains('light-mode') ? 'Light' : 'Dark'}`; }
+        function changeTheme(bg, accent) { document.documentElement.style.setProperty('--bg-color', bg); document.documentElement.style.setProperty('--accent-color', accent); }
+        function changeSymbols(x, o) { symX = x; symO = o; ['btn-side-x','lbl-x'].forEach(id=>document.getElementById(id).innerText=x); ['btn-side-o','lbl-o'].forEach(id=>document.getElementById(id).innerText=o); }
+        function goToPage(id) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelector('.settings-btn').style.display = id === 'game-page' ? 'none' : 'flex'; }
+        function startGame() { music.volume = 0.1; if (isMusicEnabled) music.play().catch(()=>{}); goToPage('mode-page'); }
+        function handleMode(m) { mode = m; goToPage(m === 'PvC' ? 'level-page' : 'side-page'); }
+        function handleLevel(l) { difficulty = l; goToPage('side-page'); }
+        function handleSide(s) { playerSide = s; matchStarter = symX; resetGame(); goToPage('game-page'); }
+
+        function clearHint() { document.querySelectorAll('.cell').forEach(c => c.classList.remove('hint-cell')); }
+
+        function makeMove(i) {
+            if (gameState[i] !== '' || !gameActive) return;
+            if (mode === 'PvC' && currentPlayer !== playerSide) return;
+            if (mode === 'PvP_CODE' && currentPlayer !== playerSide) return;
+            clearHint();
+            moveHistory.push([...gameState]);
+            executeMove(i, currentPlayer);
+            if (mode === 'PvP_CODE') {
+                const nextTurn = currentPlayer === symX ? symO : symX;
+                roomChannel?.postMessage({ type: 'move', code: activeRoomCode, board: gameState, turn: nextTurn });
+                if (!checkResult()) { currentPlayer = nextTurn; document.getElementById('status').innerText = 'Turn: Opponent'; }
+                return;
+            }
+            if (!checkResult()) swapTurn();
+        }
+
+        function swapTurn() {
+            currentPlayer = currentPlayer === symX ? symO : symX;
+            document.getElementById('status').innerText = `Turn: ${mode === 'PvC' && currentPlayer !== playerSide ? 'AI' : (currentPlayer === playerSide ? 'YOU' : currentPlayer)}`;
+            if (mode === 'PvC' && currentPlayer !== playerSide) setTimeout(computerMove, 500);
+        }
+
+        function executeMove(i, player) {
+            gameState[i] = player;
+            syncBoardDOM();
+            playSfx(clickSound);
+        }
+
+        function syncBoardDOM() {
+            const cells = document.querySelectorAll('.cell');
+            gameState.forEach((val, idx) => {
+                cells[idx].innerText = val;
+                cells[idx].style.color = val === symX ? 'var(--accent-color)' : 'var(--text-color)';
+            });
+        }
+
+        function undoPvCMove() {
+            if (mode !== 'PvC' || !gameActive || undoRemaining <= 0 || moveHistory.length < 2) return;
+            moveHistory.pop();
+            gameState = moveHistory.pop();
+            undoRemaining--;
+            clearHint();
+            syncBoardDOM();
+            currentPlayer = playerSide;
+            document.getElementById('status').innerText = 'Turn: YOU';
+            updateAssistButtons();
+        }
+
+        function showHintMove() {
+            if (mode !== 'PvC' || !gameActive || currentPlayer !== playerSide) return;
+            clearHint();
+            const empty = gameState.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+            if (!empty.length) return;
+            const winIdx = empty.find(i => { const copy = [...gameState]; copy[i] = playerSide; return checkWin(copy, playerSide); });
+            const ai = playerSide === symX ? symO : symX;
+            const blockIdx = empty.find(i => { const copy = [...gameState]; copy[i] = ai; return checkWin(copy, ai); });
+            const hint = winIdx ?? blockIdx ?? (gameState[4] === '' ? 4 : empty[0]);
+            document.querySelectorAll('.cell')[hint]?.classList.add('hint-cell');
+        }
+
+        function updateAssistButtons() {
+            const row = document.getElementById('pvc-assist-row');
+            row.style.display = mode === 'PvC' ? 'flex' : 'none';
+            const undoBtn = document.getElementById('btn-undo');
+            undoBtn.innerText = `↩️ Undo (${undoRemaining} left)`;
+            undoBtn.disabled = undoRemaining <= 0 || moveHistory.length < 2 || !gameActive;
+        }
+
+        function checkWin(board, p) { return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(c => c.every(i => board[i] === p)); }
+
+        function saveMatchHistory(result, label, streakAfter) {
+            if (!activePlayer) return;
+            const users = readJSON('ttt_users', {});
+            if (!users[activePlayer]) return;
+            users[activePlayer].history = users[activePlayer].history || [];
+            users[activePlayer].history.unshift({ result, mode: label, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+            users[activePlayer].history = users[activePlayer].history.slice(0, 5);
+            users[activePlayer].bestStreak = Math.max(users[activePlayer].bestStreak || 0, streakAfter || 0);
+            writeJSON('ttt_users', users);
+            renderProfileStats();
+        }
+
+        function checkResult() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            const combo = wins.find(c => gameState[c[0]] && gameState[c[0]] === gameState[c[1]] && gameState[c[0]] === gameState[c[2]]);
+            const label = mode === 'PvC' ? `vs AI (${difficulty})` : (mode === 'PvP_CODE' ? `Room ${activeRoomCode}` : 'vs Local');
+            const analytics = readJSON('ttt_analytics', { games: 0, wins: 0, draws: 0 });
+
+            if (combo) {
+                combo.forEach(idx => document.querySelectorAll('.cell')[idx].classList.add('win-cell'));
+                scores[currentPlayer === symX ? 'X' : 'O']++;
+                const maxS = Math.max(scores.X, scores.O);
+                if (maxS > highScore) { highScore = maxS; localStorage.setItem('tttHighScore', String(highScore)); document.getElementById('high-score-val').innerText = highScore; }
+                currentStreak = streakHolder === currentPlayer ? currentStreak + 1 : 1; streakHolder = currentPlayer;
+                analytics.games++; analytics.wins++; writeJSON('ttt_analytics', analytics);
+                const playerWon = currentPlayer === playerSide;
+                if (activePlayer) {
+                    const users = readJSON('ttt_users', {});
+                    if (users[activePlayer]) { users[activePlayer].games++; if (playerWon) users[activePlayer].wins++; writeJSON('ttt_users', users); }
+                    saveMatchHistory(playerWon ? 'Win' : 'Loss', label, playerWon ? currentStreak : 0);
+                }
+                playSfx(winSound); updateScoreboard(); updateAssistButtons();
+                document.getElementById('winner-text').innerText = `🏆 ${currentPlayer} WINS!`;
+                document.getElementById('popup').style.display = 'block';
+                gameActive = false; return true;
+            }
+            if (!gameState.includes('')) {
+                scores.draw++; currentStreak = 0; streakHolder = null;
+                analytics.games++; analytics.draws++; writeJSON('ttt_analytics', analytics);
+                if (activePlayer) {
+                    const users = readJSON('ttt_users', {});
+                    if (users[activePlayer]) { users[activePlayer].games++; users[activePlayer].draws++; writeJSON('ttt_users', users); }
+                    saveMatchHistory('Draw', label, 0);
+                }
+                updateScoreboard(); updateAssistButtons();
+                document.getElementById('winner-text').innerText = "It's a draw! 🤝";
+                document.getElementById('popup').style.display = 'block';
+                gameActive = false; return true;
+            }
+            updateAssistButtons();
+            return false;
+        }
+
+        function computerMove() {
+            if (!gameActive) return;
+            const ai = playerSide === symX ? symO : symX;
+            const empty = gameState.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+            let move = empty[0];
+            if (difficulty !== 'Easy') {
+                const winIdx = empty.find(i => { const c = [...gameState]; c[i] = ai; return checkWin(c, ai); });
+                const blockIdx = empty.find(i => { const c = [...gameState]; c[i] = playerSide; return checkWin(c, playerSide); });
+                move = winIdx ?? blockIdx ?? (gameState[4] === '' ? 4 : empty[0]);
+            }
+            moveHistory.push([...gameState]);
+            executeMove(move, ai);
+            if (!checkResult()) { currentPlayer = playerSide; document.getElementById('status').innerText = 'Turn: YOU'; }
+        }
+
+        function resetGame() {
+            gameState = Array(9).fill(''); gameActive = true; currentPlayer = matchStarter; moveHistory = []; undoRemaining = 1;
+            clearHint();
+            document.querySelectorAll('.cell').forEach(c => { c.innerText = ''; c.classList.remove('win-cell'); });
+            document.getElementById('status').innerText = `Turn: ${currentPlayer === playerSide ? 'YOU' : 'Opponent'}`;
+            updateScoreboard(); updateAssistButtons();
+            if (mode === 'PvC' && currentPlayer !== playerSide) setTimeout(computerMove, 500);
+        }
+        function closePopup() { document.getElementById('popup').style.display = 'none'; matchStarter = matchStarter === symX ? symO : symX; resetGame(); }
+        function resetScores() { scores = { X: 0, O: 0, draw: 0 }; currentStreak = 0; streakHolder = null; updateScoreboard(); }
+        function updateScoreboard() {
+            document.getElementById('score-x').innerText = scores.X;
+            document.getElementById('score-o').innerText = scores.O;
+            document.getElementById('score-draw').innerText = scores.draw;
+            document.getElementById('streak-display').innerText = streakHolder ? `${streakHolder} Streak: ${currentStreak} 💥` : 'No streak yet 🔥';
+        }
+        function resetToHome() { mode = ''; activeRoomCode = null; resetGame(); goToPage('opening-page'); renderProfileStats(); }
+    </script>
+</body>
+</html>
